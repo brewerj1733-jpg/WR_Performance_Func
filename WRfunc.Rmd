@@ -1,0 +1,54 @@
+---
+title: "WR Performance Function"
+author: "John Brewer"
+date: "2026-02-16"
+output: html_document
+---
+
+```{r}
+library(nflfastR)
+library(nflreadr)
+library(ggplot2)
+library(dplyr)
+library(dplyr)
+library(data.table)
+library(magrittr)
+```
+
+```{r}
+pbp <- load_pbp(2025)
+pbp <- data.table(pbp)
+```
+
+```{r}
+FUN_wr_perf <- function(player) {
+  
+  data_player <- pbp[receiver_player_name == player]
+  data_yds <- aggregate(data_player$yards_gained, by = list(data_player$week),
+                        sum)
+  data_yac <- aggregate(data_player$yards_after_catch,by = list(data_player$week),
+                        function(x) sum(x, na.rm = TRUE))
+  data_airyds <- aggregate(data_player$air_yards, by = list(data_player$week),
+                           function(x) sum(x, na.rm = TRUE))
+  data_fd <- aggregate(data_player$first_down_pass, by = list(data_player$week),
+                       sum)
+  
+  data_return <- data.table(player = player,
+                            week = data_yds$Group.1,
+                            yds = data_yds$x,
+                            yac = data_yac$x,
+                            airyards = data_airyds$x,
+                            fd = data_fd$x)
+  
+  return(data_return)
+}
+
+#insert player name to find stats 
+data_plot <- FUN_wr_perf("J.Smith-Njigba")
+data_plot$player <- NULL
+data_plot <- melt(data_plot, id.vars = "week")
+ggplot(data_plot, aes(x = week, y = value, col = variable)) + 
+  facet_wrap(~ variable, scales = "free") + 
+  geom_point()
+```
+
